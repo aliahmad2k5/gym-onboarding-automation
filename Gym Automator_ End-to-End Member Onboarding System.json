@@ -1,0 +1,236 @@
+{
+  "name": "Gym Automator: End-to-End Member Onboarding System",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "gym-intake",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -176,
+        -32
+      ],
+      "id": "c9b2bee4-ca47-47e0-be35-7ce161e0c350",
+      "name": "Webhook",
+      "webhookId": "0c19c4be-b739-49c5-962a-e03aafbd3e85"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1v5z0OPURwT4uOaHvY6_KfqhdoyU8IDfuxruOsfOiwpc",
+          "mode": "list",
+          "cachedResultName": "Gym Members",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1v5z0OPURwT4uOaHvY6_KfqhdoyU8IDfuxruOsfOiwpc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1v5z0OPURwT4uOaHvY6_KfqhdoyU8IDfuxruOsfOiwpc/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $json.id }}",
+            "name": "={{ $json.name }}",
+            "plan": "={{ $json.plan }}",
+            "status": "=pending",
+            "notes": "=new member",
+            "email": "={{ $json.email }}",
+            " registration_date": "={{ $now.format('yyyy-MM-dd') }}",
+            "expiry_date": "="
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "plan",
+              "displayName": "plan",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": " registration_date",
+              "displayName": " registration_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "expiry_date",
+              "displayName": "expiry_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "notes",
+              "displayName": "notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        352,
+        -96
+      ],
+      "id": "e4634ae3-f8c8-41b7-904c-b6d4058ec7b8",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "kxpy6lXyz6WBqTJe",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const fields = $json.body.data.fields;\nconst planField = fields.find(f => f.label === 'Subscription Plan');\nconst selectedId = planField.value[0];\nconst planText = planField.options.find(o => o.id === selectedId).text;\n\nreturn {\n  id: $json.body.data.submissionId,\n  name: fields.find(f => f.label === 'Name').value,\n  phone: fields.find(f => f.label === 'Phone No.').value,\n  email: fields.find(f => f.label === 'Email').value,\n  plan: String(planText), // This forces it to be text, NO array\n  status: 'pending',\n  date: new Date().toISOString().split('T')[0]\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        112,
+        -32
+      ],
+      "id": "b149d829-00c3-4784-be4e-c49a4f300b84",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "=Welcome to the Gym, {{ $json.name }}",
+        "message": "=Hi {{ $json.name }},\n\nWe've received your signup for the {{ $json.plan }} plan! We’re excited to have you join us.\n\nPlease visit the front desk to complete your payment and activate your membership.\n\nSee you soon!",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        560,
+        -96
+      ],
+      "id": "15268573-49cd-4936-a241-471c1d2d378a",
+      "name": "Send a message",
+      "webhookId": "7fe18883-17dc-41f0-8314-73a052e4f724",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "i0iQKg8Wnz9MhmCd",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0919e6e9-e84d-4d33-b06e-da687da1bf99",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "63246d079db52102a202056db122bcb480cdda31b764c1099a9dbda369135a76"
+  },
+  "id": "s4dBoHarOlx7CPfl",
+  "tags": []
+}
